@@ -6,7 +6,9 @@ import vue from 'unplugin-vue/rolldown'
 export default defineConfig({
   entry: {
     server: './src/runtime/node/main.ts',
-    services: './src/runtime/node/services/main.ts'
+    services: './src/runtime/node/services/main.ts',
+    // The operator command, so an image runs `node admin.mjs grant <email>` without a checkout.
+    admin: './src/runtime/node/admin.ts'
   },
   platform: 'node',
   format: ['esm'],

@@ -142,6 +142,43 @@ describe('Cloud TOML deployment configuration', () => {
     expect(() => parseCloudDeploymentTOML(source, environment)).toThrow()
   })
 
+  test('reads the OpenID Connect provider and advertises its name', () => {
+    const source = minimalSource.replace(
+      '[authentication.providers.google]',
+      `[authentication.providers.google]
+
+[authentication.providers.oidc]
+issuer = "https://sso.example.com/realms/example"
+name = "Example SSO"
+scopes = ["openid", "profile", "email", "groups"]
+required_group = "design-users"`
+    )
+    const oidcEnvironment = {
+      ...environment,
+      OIDC_CLIENT_ID: 'cloud',
+      OIDC_CLIENT_SECRET: 'oidc-secret'
+    }
+    const config = parseCloudDeploymentTOML(source, oidcEnvironment)
+    expect(config).toMatchObject({
+      oidcIssuer: 'https://sso.example.com/realms/example',
+      oidcName: 'Example SSO',
+      oidcClientId: 'cloud',
+      oidcClientSecret: 'oidc-secret',
+      oidcScopes: ['openid', 'profile', 'email', 'groups'],
+      oidcRequiredGroup: 'design-users',
+      oidcGroupsClaim: 'groups'
+    })
+    expect(cloudDiscoveryFromConfig(config).authentication).toMatchObject({
+      socialProviders: ['google', 'oidc'],
+      oidc: { name: 'Example SSO' }
+    })
+    expect(
+      cloudDiscoveryFromConfig(parseCloudDeploymentTOML(minimalSource, environment)).authentication
+        .oidc
+    ).toBeUndefined()
+    expect(() => parseCloudDeploymentTOML(source, environment)).toThrow()
+  })
+
   test('uses conventional secret references without TOML boilerplate', () => {
     expect(parseCloudDeploymentTOML(minimalSource, environment)).toMatchObject({
       deployment: 'self-hosted',

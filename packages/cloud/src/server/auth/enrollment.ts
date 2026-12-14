@@ -9,6 +9,7 @@ import type { Kysely } from 'kysely'
 import * as v from 'valibot'
 
 import type { AuthenticationEmailService } from './email'
+import { OIDC_GROUP_REQUIRED, oidcProfileAdmitted } from './oidc'
 
 /** The language an account writes in, which Better Auth's types don't know it has. */
 function accountLocale(user: object): EmailLocale | null {
@@ -80,6 +81,16 @@ export function enrollmentOptions(
       changeEmail: { enabled: emailChangeAvailable },
       deleteUser: accountDeletionOptions(database),
       validateUserInfo: ({ source }) => {
+        // Every OpenID Connect sign-in, first or later, must carry the group the deployment requires.
+        if (
+          source.oauth?.providerId === 'oidc' &&
+          !oidcProfileAdmitted(config, source.oauth.profile)
+        ) {
+          return {
+            error: OIDC_GROUP_REQUIRED,
+            errorDescription: 'Your account is not in the group this server requires'
+          }
+        }
         if (source.action === 'create-user' && config.enrollmentMode === 'closed') {
           return { error: 'enrollment_closed', errorDescription: 'Cloud enrollment is closed' }
         }

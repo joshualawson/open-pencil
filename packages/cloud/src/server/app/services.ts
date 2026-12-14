@@ -20,7 +20,7 @@ import { reportCloudError, type CloudErrorReporter } from '#cloud/server/errors'
 import type { InvitationDelivery, InvitationOutbox } from '#cloud/server/invitations'
 import type { ForwardedRequestId } from '#cloud/server/logging'
 import type { ObjectStore } from '#cloud/server/objects'
-import { createUserPictures } from '#cloud/server/pictures'
+import { createUserPictures, userPictureOptions } from '#cloud/server/pictures'
 import {
   createConfiguredCloudPolicy,
   createDefaultCloudPolicy,
@@ -100,7 +100,7 @@ export type CloudServices = {
 export function createAppServices(services: CloudServices) {
   const { config, database, objects } = services
   const workspaces = createWorkspaceService(database)
-  const pictures = createUserPictures(database, { publicURL: config.publicURL })
+  const pictures = createUserPictures(database, userPictureOptions(config))
   const billingTokens =
     services.servicesSigningKey && config.billingEndpoint
       ? createBillingTokenService({

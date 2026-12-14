@@ -6,6 +6,7 @@ import {
   parseCloudDiscovery,
   type CloudDiscovery
 } from '#cloud/contract'
+import { oidcConfigured } from '#cloud/server/auth/oidc'
 import { configuredSocialProviders } from '#cloud/server/auth/social-providers'
 import { withoutTrailingSlash } from 'ufo'
 
@@ -28,6 +29,7 @@ function freePlan(config: CloudServerConfig): BillingFreePlan {
 export function cloudDiscoveryFromConfig(config: CloudServerConfig): CloudDiscovery {
   const authentication: CloudDiscovery['authentication'] = {
     socialProviders: configuredSocialProviders(config),
+    oidc: oidcConfigured(config) ? { name: config.oidcName ?? 'SSO' } : undefined,
     enterpriseSSO: false,
     enrollmentMode: config.enrollmentMode
   }

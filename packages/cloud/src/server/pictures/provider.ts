@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import type { UserPictureService } from './service'
 
 /** The providers whose ID token names the person's picture. */
-const PICTURE_PROVIDERS = new Set(['google'])
+const PICTURE_PROVIDERS = new Set(['google', 'oidc'])
 const pictureClaimSchema = v.object({ picture: v.pipe(v.string(), v.url()) })
 
 /**
@@ -24,8 +24,8 @@ export function providerPicture(account: { providerId: string; idToken?: string 
 }
 
 /**
- * Keeps the picture a Google account names, so pages show the server's copy and never load it
- * from Google. Better Auth writes the account's ID token when it is linked and at each sign-in
+ * Keeps the picture a Google or OpenID Connect account names, so pages show the server's copy and
+ * never load it from the provider. Better Auth writes the account's ID token when it is linked and at each sign-in
  * with it, so accounts made before the server kept pictures move over the next time they sign in
  * this way. Better Auth also takes an `image` on sign-up and user updates; none of those reach the
  * account, since the server writes the addresses of the pictures it keeps itself.

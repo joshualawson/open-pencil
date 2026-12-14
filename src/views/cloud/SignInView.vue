@@ -115,6 +115,7 @@ function switchMode() {
     :host="portal.host"
     :mode="mode"
     :providers="authentication.socialProviders"
+    :oidc-name="authentication.oidc?.name"
     :email-password="emailPassword"
     :approval-required="authentication.enrollmentMode === 'approval'"
     :error="error"

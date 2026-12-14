@@ -36,6 +36,8 @@ export const cloudAuthenticationSchema = v.object({
     })
   ),
   socialProviders: socialProvidersSchema,
+  /** The deployment's OpenID Connect provider, as its sign-in button names it. */
+  oidc: v.optional(v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) })),
   enterpriseSSO: v.boolean(),
   enrollmentMode: v.optional(v.picklist(['open', 'approval', 'closed']), 'open'),
   mfa: v.optional(

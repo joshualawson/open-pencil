@@ -72,7 +72,8 @@ export const cloudConnectServer = computed(() => {
     emailPassword: inline
       ? { signUp: inline.signUp, minimumPasswordLength: inline.minimumPasswordLength }
       : null,
-    approvalRequired: authentication.enrollmentMode === 'approval'
+    approvalRequired: authentication.enrollmentMode === 'approval',
+    oidcName: authentication.oidc?.name
   }
 })
 

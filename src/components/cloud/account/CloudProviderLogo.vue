@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import IconApple from '~icons/ai/apple'
 import IconGithub from '~icons/ai/github'
 import IconGoogle from '~icons/ai/google'
+import IconShieldCheck from '~icons/lucide/shield-check'
 
 import type { CloudSocialProvider } from '@open-pencil/cloud/contract'
 
@@ -12,7 +13,9 @@ const { provider } = defineProps<{ provider: CloudSocialProvider }>()
 const LOGOS: Record<CloudSocialProvider, Component> = {
   google: IconGoogle,
   apple: IconApple,
-  github: IconGithub
+  github: IconGithub,
+  // The deployment's own identity provider has no brand mark of its own.
+  oidc: IconShieldCheck
 }
 </script>
 

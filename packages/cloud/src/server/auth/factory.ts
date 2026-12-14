@@ -14,7 +14,7 @@ import {
   providerRequest,
   resolveAppBearer
 } from '#cloud/server/oauth'
-import { createUserPictures, providerPictures } from '#cloud/server/pictures'
+import { createUserPictures, providerPictures, userPictureOptions } from '#cloud/server/pictures'
 import { apiKey } from '@better-auth/api-key'
 import { oauthProvider, type ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { passkey } from '@better-auth/passkey'
@@ -46,9 +46,10 @@ import { enrollmentOptions } from './enrollment'
 import { betterAuthLogger } from './logger'
 import { removeSignInMethod, signInMethodHooks, signInProviders } from './methods'
 import { createMFAAssuranceService, createProofRecorder, verifySecondFactor } from './mfa-assurance'
+import { oidcPlugins } from './oidc'
 import { passwordOptions } from './passwords'
 import { authRateLimit } from './rate-limit'
-import { APPLE_AUDIENCE, socialProviders, TRUSTED_SOCIAL_PROVIDERS } from './social-providers'
+import { providerOrigins, socialProviders, TRUSTED_SOCIAL_PROVIDERS } from './social-providers'
 
 const BETTER_AUTH_SCHEMA_VERSION = '1.7.7+mfa.1'
 const ACCOUNT_SECURITY_FRESH_AGE_SECONDS = 10 * 60
@@ -204,17 +205,14 @@ export function createBetterAuthAdapter(
         { twoStep: twoStep.endpoints, passkeys: passkeys.endpoints, devices: devices.endpoints },
         (user) => notifyTwoStep(user, 'passkey-added')
       ),
-      providerPictures(createUserPictures(database, { publicURL: config.publicURL })),
+      providerPictures(createUserPictures(database, userPictureOptions(config))),
       accessTokens,
-      ...(appProvider ? [appProvider] : [])
+      ...(appProvider ? [appProvider] : []),
+      ...oidcPlugins(config)
     ],
     socialProviders: socialProviders(config),
     databaseHooks: { ...joining.databaseHooks, ...signInMethodHooks },
-    trustedOrigins: [
-      config.publicURL,
-      ...config.trustedOrigins,
-      ...(config.appleClientId ? [APPLE_AUDIENCE] : [])
-    ]
+    trustedOrigins: [config.publicURL, ...config.trustedOrigins, ...providerOrigins(config)]
   })
 
   /** The signed-in person, and the session they are signed in with. */

@@ -42,6 +42,14 @@ help_url = "https://intranet.acme.example/design-help"
 
 Without `help_url`, help goes to the OpenPencil documentation. The addresses must be `http` or `https`.
 
+## Single Sign-On
+
+Add `[authentication.providers.oidc]` to sign in through an OpenID Connect provider such as Keycloak, Authentik, or Okta. `issuer` names the provider; the server reads its endpoints from `<issuer>/.well-known/openid-configuration` and verifies every ID token against the issuer's keys. Register `<public_url>/api/auth/callback/oidc` as the client's redirect URI, and give the server the client ID and secret as `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. `name` is what the sign-in button says, "SSO" without it, and `scopes` default to `openid`, `profile`, and `email`.
+
+To let only part of the directory in, set `required_group`: a sign-in whose token does not list that group under `groups_claim` (`groups` by default) is refused, the first time and every time after, so taking someone out of the group ends their access at their next sign-in. Add the claim's scope to `scopes` where the provider wants one asked for. Keycloak's `picture` claim, as every provider's, is copied to the server at the first sign-in that names one.
+
+A server with only this provider needs no email: turn `[authentication.email_password]` off and leave `[email]` at `transport = "none"`; the provider has verified each address, and invitations still work through their links.
+
 ## Editor Versions
 
 When a server update needs a newer editor, set `deployment.minimum_editor_version`, such as `"0.17.0"`. An older desktop app then shows a banner offering its update instead of connecting, and the server answers its requests with `426 Upgrade Required`; a browser tab on an older editor offers a reload. Requests that name no editor version, from the CLI or MCP, are served as before.

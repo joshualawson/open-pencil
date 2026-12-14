@@ -72,7 +72,15 @@ function authenticationConfig(config: CloudDeploymentConfig, environment: CloudE
   const google = config.authentication.providers.google
   const apple = config.authentication.providers.apple
   const github = config.authentication.providers.github
+  const oidc = config.authentication.providers.oidc
   return {
+    oidcIssuer: oidc?.issuer,
+    oidcName: oidc?.name,
+    oidcClientId: oidc ? configuredText(environment, oidc.client_id) : undefined,
+    oidcClientSecret: oidc ? requiredSecret(environment, oidc.client_secret) : undefined,
+    oidcScopes: oidc?.scopes,
+    oidcRequiredGroup: oidc?.required_group,
+    oidcGroupsClaim: oidc?.groups_claim,
     googleClientId: google ? configuredText(environment, google.client_id) : undefined,
     googleClientSecret: google ? requiredSecret(environment, google.client_secret) : undefined,
     appleClientId: apple?.client_id,

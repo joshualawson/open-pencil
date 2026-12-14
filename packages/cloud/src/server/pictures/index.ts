@@ -5,5 +5,6 @@ export {
   PICTURE_PATH,
   PictureInvalidError,
   pictureFormat,
+  userPictureOptions,
   type UserPictureService
 } from './service'

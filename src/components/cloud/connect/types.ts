@@ -24,6 +24,8 @@ export type CloudConnectServer = {
   /** Email and password in the dialog, when this app can sign in with them directly. */
   emailPassword: { signUp: boolean; minimumPasswordLength: number } | null
   approvalRequired: boolean
+  /** How the server names its OpenID Connect provider, when it offers one. */
+  oidcName?: string
 }
 
 export type { CloudAuthFailure }

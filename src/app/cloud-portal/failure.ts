@@ -14,7 +14,10 @@ export function usePortalFailureMessages() {
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
     if (values.length === 0) return null
     if (values.includes('access_denied')) return messages.value.failureCancelled
-    if (values.includes('enrollment_closed')) return messages.value.failureEnrollmentClosed
+    // Outside the required group reads as the server not taking new people, which is what it means here.
+    if (values.includes('enrollment_closed') || values.includes('group_required')) {
+      return messages.value.failureEnrollmentClosed
+    }
     if (values.includes('enrollment_approval_required')) return null
     return messages.value.failureUnavailable
   }

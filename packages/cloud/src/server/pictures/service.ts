@@ -17,7 +17,7 @@ const PICTURE_MAX_SIDE = 1024
 const PICTURE_VERSION_LENGTH = 16
 /** How long a linked account's picture may take to fetch before sign-in goes on without it. */
 const PROVIDER_PICTURE_TIMEOUT_MS = DEADLINE_MS.request
-/** The hosts linked accounts serve pictures from; Google is the only provider that sends one. */
+/** The hosts linked accounts serve pictures from; the OpenID Connect issuer's host joins them. */
 const PROVIDER_PICTURE_HOSTS = ['googleusercontent.com']
 const PICTURE_FORMATS: Readonly<Record<string, UserPictureFormat>> = { png: 'png', jpg: 'jpeg' }
 const userIdSchema = v.pipe(v.string(), v.uuid())
@@ -45,12 +45,10 @@ export function pictureFormat(bytes: Uint8Array): UserPictureFormat | null {
 }
 
 /** Whether `url` is an HTTPS address on a host a linked account's picture comes from. */
-function providerPicture(url: URL): boolean {
+function providerPicture(url: URL, hosts: readonly string[]): boolean {
   return (
     url.protocol === 'https:' &&
-    PROVIDER_PICTURE_HOSTS.some(
-      (host) => url.hostname === host || url.hostname.endsWith(`.${host}`)
-    )
+    hosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
   )
 }
 
@@ -91,6 +89,19 @@ export type UserPictureOptions = {
   publicURL: string
   /** Fetches a linked account's picture; tests pass their own. */
   fetch?: (url: string, init: RequestInit) => Promise<Response>
+  /** Hosts a linked account's picture may come from, besides Google's. */
+  providerHosts?: readonly string[]
+}
+
+/** The deployment's picture options: served from its address, kept from Google and its own OpenID Connect issuer. */
+export function userPictureOptions(config: {
+  publicURL: string
+  oidcIssuer?: string | undefined
+}): UserPictureOptions {
+  return {
+    publicURL: config.publicURL,
+    providerHosts: config.oidcIssuer ? [new URL(config.oidcIssuer).hostname] : []
+  }
 }
 
 /**
@@ -100,6 +111,7 @@ export type UserPictureOptions = {
 export function createUserPictures(database: Kysely<CloudDatabase>, options: UserPictureOptions) {
   const fetchPicture = options.fetch ?? ((url, init) => fetch(url, init))
   const origin = new URL(options.publicURL).origin
+  const pictureHosts = [...PROVIDER_PICTURE_HOSTS, ...(options.providerHosts ?? [])]
 
   function address(userId: string, checksum: string): string {
     return `${origin}${PICTURE_PATH}/${userId}/${checksum.slice(0, PICTURE_VERSION_LENGTH)}`
@@ -214,7 +226,7 @@ export function createUserPictures(database: Kysely<CloudDatabase>, options: Use
         .executeTakeFirst()
       if (current?.image && served(current.image)) return
       try {
-        if (!providerPicture(new URL(image))) throw new PictureInvalidError()
+        if (!providerPicture(new URL(image), pictureHosts)) throw new PictureInvalidError()
         const response = await fetchPicture(image, {
           redirect: 'error',
           signal: AbortSignal.timeout(PROVIDER_PICTURE_TIMEOUT_MS)

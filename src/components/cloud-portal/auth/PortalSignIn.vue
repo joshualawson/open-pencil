@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { CLOUD_SOCIAL_PROVIDER_NAMES, type CloudLegalDiscovery } from '@open-pencil/cloud/contract'
+import { socialProviderName, type CloudLegalDiscovery } from '@open-pencil/cloud/contract'
 import { useMessages } from '@open-pencil/vue/i18n'
 
 import { portalForm } from '@/components/cloud-portal/ui'
@@ -28,11 +28,14 @@ const {
   submitting = false,
   returnsTo = null,
   withoutAccount = false,
-  legal
+  legal,
+  oidcName
 } = defineProps<{
   host: string
   mode: 'sign-in' | 'sign-up'
   providers: PortalSignInMethod[]
+  /** How the server names its OpenID Connect provider, when it has one. */
+  oidcName?: string
   emailPassword: { signUp: boolean; minimumPasswordLength: number } | null
   approvalRequired?: boolean
   /** Why the last attempt failed, already worded for people. */
@@ -58,7 +61,9 @@ const ui = portalForm({ size: 'lg' })
 const messages = useMessages('cloud/portal')
 const signUp = computed(() => mode === 'sign-up')
 const label = (method: PortalSignInMethod) =>
-  messages.value.continueWith({ provider: CLOUD_SOCIAL_PROVIDER_NAMES[method] })
+  messages.value.continueWith({
+    provider: socialProviderName(method, oidcName ? { oidc: { name: oidcName } } : undefined)
+  })
 const description = computed(() => {
   if (!returnsTo) return undefined
   return messages.value.returnsTo({

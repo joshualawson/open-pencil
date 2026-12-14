@@ -93,6 +93,19 @@ addresses = []
 # [authentication.providers.github]
 # client_id = "your-github-app-client-id"
 
+# Add this table to sign in through an OpenID Connect provider such as Keycloak, Authentik, or
+# Okta. Endpoints come from <issuer>/.well-known/openid-configuration, the callback URL is
+# <public_url>/api/auth/callback/oidc, and ID tokens are verified against the issuer's keys. The
+# client ID and secret default to OIDC_CLIENT_ID and OIDC_CLIENT_SECRET. With required_group, only
+# people whose token lists that group under groups_claim (default "groups") may sign in, checked at
+# every sign-in; add the claim's scope to scopes where the provider wants one.
+# [authentication.providers.oidc]
+# issuer = "https://sso.example.com/realms/example"
+# name = "Example SSO"
+# scopes = ["openid", "profile", "email", "groups"]
+# required_group = "design-users"
+# groups_claim = "groups"
+
 [object_storage]
 endpoint = "http://localhost:8333"
 region = "us-east-1"

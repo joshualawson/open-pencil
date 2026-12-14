@@ -6,6 +6,7 @@ import {
   parseCloudServerConfig
 } from '#cloud/server'
 import type { CloudDatabase } from '#cloud/server'
+import { oidcProfileAdmitted, oidcProvider } from '#cloud/server/auth/oidc'
 import { TRUSTED_SOCIAL_PROVIDERS } from '#cloud/server/auth/social-providers'
 import type { BetterAuthOptions } from 'better-auth'
 import {
@@ -67,8 +68,47 @@ describe('Cloud authentication', () => {
 
   test('links GitHub to an existing account only by an address GitHub verified', () => {
     // A trusted provider links whatever it says of the address; GitHub can give one it has not
-    // verified, so Better Auth must check it.
-    expect(TRUSTED_SOCIAL_PROVIDERS).toEqual(['google', 'apple'])
+    // verified, so Better Auth must check it. The deployment's own directory is trusted.
+    expect(TRUSTED_SOCIAL_PROVIDERS).toEqual(['google', 'apple', 'oidc'])
+  })
+
+  test('offers the OpenID Connect provider from its issuer, verified ID tokens only', () => {
+    const config = parseCloudServerConfig({
+      ...baseConfig,
+      oidcIssuer: 'https://sso.example.com/realms/example/',
+      oidcName: 'Example SSO',
+      oidcClientId: 'cloud',
+      oidcClientSecret: 'oidc-secret',
+      oidcScopes: ['openid', 'profile', 'email', 'groups']
+    })
+    expect(configuredSocialProviders(config)).toEqual(['oidc'])
+    expect(oidcProvider(config)).toMatchObject({
+      providerId: 'oidc',
+      name: 'Example SSO',
+      discoveryUrl: 'https://sso.example.com/realms/example/.well-known/openid-configuration',
+      requireIdTokenVerification: true,
+      scopes: ['openid', 'profile', 'email', 'groups'],
+      disableProviderLogout: true
+    })
+    expect(createBetterAuthAdapter(config, database()).handler).toBeFunction()
+    expect(() => parseCloudServerConfig({ ...baseConfig, oidcClientId: 'cloud' })).toThrow()
+  })
+
+  test('admits an OpenID Connect sign-in only with the required group in its claims', () => {
+    const open = parseCloudServerConfig(baseConfig)
+    expect(oidcProfileAdmitted(open, undefined)).toBe(true)
+    const gated = parseCloudServerConfig({ ...baseConfig, oidcRequiredGroup: 'design-users' })
+    expect(oidcProfileAdmitted(gated, { groups: ['staff', 'design-users'] })).toBe(true)
+    expect(oidcProfileAdmitted(gated, { groups: 'design-users' })).toBe(true)
+    expect(oidcProfileAdmitted(gated, { groups: ['staff'] })).toBe(false)
+    expect(oidcProfileAdmitted(gated, {})).toBe(false)
+    expect(oidcProfileAdmitted(gated, undefined)).toBe(false)
+    const claim = parseCloudServerConfig({
+      ...baseConfig,
+      oidcRequiredGroup: 'design-users',
+      oidcGroupsClaim: 'roles'
+    })
+    expect(oidcProfileAdmitted(claim, { roles: ['design-users'], groups: [] })).toBe(true)
   })
 
   test('retains explicit trusted client IP configuration', () => {

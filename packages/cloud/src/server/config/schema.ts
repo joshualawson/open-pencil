@@ -123,6 +123,19 @@ const rawCloudServerConfigSchema = v.object({
   githubClientId: optionalTextSchema,
   githubClientSecret: optionalTextSchema,
   appleAppBundleIdentifier: optionalTextSchema,
+  /** The OpenID Connect issuer; its discovery document is `<issuer>/.well-known/openid-configuration`. */
+  oidcIssuer: v.optional(httpURLSchema),
+  oidcName: optionalTextSchema,
+  oidcClientId: optionalTextSchema,
+  oidcClientSecret: optionalTextSchema,
+  oidcScopes: v.optional(v.array(v.pipe(v.string(), v.trim(), v.minLength(1))), [
+    'openid',
+    'profile',
+    'email'
+  ]),
+  /** The group a token must list under `oidcGroupsClaim` to sign in; anyone the issuer admits otherwise. */
+  oidcRequiredGroup: optionalTextSchema,
+  oidcGroupsClaim: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1)), 'groups'),
   s3Endpoint: httpURLSchema,
   s3Region: v.pipe(v.string(), v.trim(), v.minLength(1)),
   s3Bucket: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -290,6 +303,7 @@ function validateAuthenticationConfig(config: CloudServerConfig): void {
     'applePrivateKey'
   ])
   requireTogether(config, 'GitHub', ['githubClientId', 'githubClientSecret'])
+  requireTogether(config, 'OpenID Connect', ['oidcIssuer', 'oidcClientId', 'oidcClientSecret'])
 }
 
 function validateEmailConfig(config: CloudServerConfig): void {

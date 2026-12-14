@@ -18,6 +18,8 @@ const DEFAULT_SECRET_NAMES = {
   googleClientSecret: 'GOOGLE_CLIENT_SECRET',
   applePrivateKey: 'APPLE_PRIVATE_KEY',
   githubClientSecret: 'GITHUB_CLIENT_SECRET',
+  oidcClientId: 'OIDC_CLIENT_ID',
+  oidcClientSecret: 'OIDC_CLIENT_SECRET',
   s3AccessKeyId: 'S3_ACCESS_KEY_ID',
   s3SecretAccessKey: 'S3_SECRET_ACCESS_KEY',
   s3SessionToken: 'S3_SESSION_TOKEN',
@@ -59,6 +61,22 @@ const providerSchema = v.strictObject({
     v.strictObject({
       client_id: configurableTextSchema,
       client_secret: defaultReference(DEFAULT_SECRET_NAMES.githubClientSecret)
+    })
+  ),
+  // One OpenID Connect provider, such as Keycloak, read from its issuer's discovery document.
+  oidc: v.optional(
+    v.strictObject({
+      issuer: urlSchema,
+      // How the sign-in button names it; "SSO" without it.
+      name: v.optional(textSchema),
+      client_id: v.optional(configurableTextSchema, {
+        from_env: DEFAULT_SECRET_NAMES.oidcClientId
+      }),
+      client_secret: defaultReference(DEFAULT_SECRET_NAMES.oidcClientSecret),
+      scopes: v.optional(v.array(textSchema), ['openid', 'profile', 'email']),
+      // Only people whose token lists this group under groups_claim get in; everyone otherwise.
+      required_group: v.optional(textSchema),
+      groups_claim: v.optional(textSchema, 'groups')
     })
   )
 })

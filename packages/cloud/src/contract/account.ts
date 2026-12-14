@@ -35,14 +35,18 @@ export const cloudTermsAcceptanceSchema = v.object({ version: v.pipe(v.string(),
  * The providers a person can sign in with besides a password, which this editor has buttons for,
  * in the order it shows them. Every list of providers in Cloud derives from this one.
  */
-export const CLOUD_SOCIAL_PROVIDERS = ['google', 'apple', 'github'] as const
+export const CLOUD_SOCIAL_PROVIDERS = ['google', 'apple', 'github', 'oidc'] as const
+/** The deployment's own OpenID Connect provider (`[authentication.providers.oidc]`), one per server. */
+export const CLOUD_OIDC_PROVIDER = 'oidc' satisfies CloudSocialProvider
 export const cloudSocialProviderSchema = v.picklist(CLOUD_SOCIAL_PROVIDERS)
 export type CloudSocialProvider = v.InferOutput<typeof cloudSocialProviderSchema>
 /** Each provider's name, as its owner writes it in every language. */
 export const CLOUD_SOCIAL_PROVIDER_NAMES: Record<CloudSocialProvider, string> = {
   google: 'Google',
   apple: 'Apple',
-  github: 'GitHub'
+  github: 'GitHub',
+  // Discovery may carry the operator's own name for it (`authentication.oidc.name`).
+  oidc: 'SSO'
 }
 export const cloudAuthenticationProviderSchema = v.picklist([
   'credential',
@@ -54,6 +58,18 @@ export const cloudAuthenticationMethodSchema = v.object({
   createdAt: v.string(),
   canUnlink: v.boolean()
 })
+
+/**
+ * A provider's name as a sign-in button shows it: the deployment's OpenID Connect provider takes
+ * the name its server advertises, every other provider the name its owner writes.
+ */
+export function socialProviderName(
+  provider: CloudSocialProvider,
+  authentication?: { oidc?: { name: string } | undefined }
+): string {
+  if (provider === CLOUD_OIDC_PROVIDER && authentication?.oidc) return authentication.oidc.name
+  return CLOUD_SOCIAL_PROVIDER_NAMES[provider]
+}
 
 /** Whether this editor knows `provider`, so a newer server's other providers can be left out. */
 export function isKnownSocialProvider(provider: string): provider is CloudSocialProvider {
